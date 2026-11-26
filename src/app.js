@@ -3,9 +3,27 @@ const express = require('express');
 const os = require('os');
 const notesRouter = require('./routes/notes');
 
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const mongoose = require('mongoose');
+const authRouter = require('./routes/auth');
+
+mongoose.set('sanitizeFilter', true);
+
 const app = express();
 
-app.use(express.json());
+app.set('trust proxy',
+  process.env.CODESPACES === 'true' ||
+  process.env.VERCEL === '1' ? 1 : false
+);
+
+app.use(helmet());
+app.use(express.json({ limit: '100kb' }));
+
+app.use('/auth', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20
+}), authRouter);
 
 // API Hello Cloud - Bài 1
 app.get('/', (req, res) => {
