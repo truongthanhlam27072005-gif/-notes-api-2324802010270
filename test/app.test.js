@@ -1,0 +1,36 @@
+
+const test = require('node:test');
+const assert = require('node:assert');
+const request = require('supertest');
+
+// Gia tri gia chi dung trong moi truong kiem thu.
+// Khong su dung khoa Supabase that.
+process.env.SUPABASE_URL = 'https://example.invalid';
+process.env.SUPABASE_SERVICE_KEY = 'test-only-not-a-real-key';
+
+const app = require('../src/app');
+
+test('GET / trả về thông tin máy chủ', async () => {
+  const res = await request(app).get('/');
+  assert.strictEqual(res.status, 200);
+  assert.ok(res.body.message);
+});
+
+test('GET /notes không có token bị từ chối', async () => {
+  const res = await request(app).get('/notes');
+  assert.strictEqual(res.status, 401);
+});
+
+test('Đăng nhập với dữ liệu sai kiểu bị từ chối', async () => {
+  const res = await request(app)
+    .post('/auth/login')
+    .send({ email: { $gt: '' }, password: 'x' });
+
+  assert.strictEqual(res.status, 401);
+});
+
+test('Phản hồi có header bảo mật của helmet', async () => {
+  const res = await request(app).get('/');
+  assert.ok(res.headers['x-content-type-options']);
+});
+
